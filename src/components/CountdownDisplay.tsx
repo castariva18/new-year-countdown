@@ -100,7 +100,7 @@ export const CountdownDisplay: React.FC<CountdownDisplayProps> = ({
         <span className="font-tech text-[10px] font-semibold tracking-[0.26em] uppercase sm:text-xs">
           {isFinalCountdown
             ? "CRITICAL WARNING // INCURSION IMMINENT"
-            : "EARTH-616 × EARTH-838 // INCURSION EVENT"}
+            : "INCURSION EVENT"}
         </span>
       </div>
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   IncursionBackdrop,
@@ -7,7 +7,11 @@ import {
 import { ParticleField } from "../components/ParticleField";
 import { CountdownDisplay } from "../components/CountdownDisplay";
 import { WhiteEarthFinale } from "../components/WhiteEarthFinale";
-import { MusicPlayer } from "../components/MusicPlayer";
+import {
+  MusicPlayer,
+  type MusicPlayerHandle,
+} from "../components/MusicPlayer";
+import { IncursionIntroGate } from "../components/IncursionIntroGate";
 import {
   computeCountdownSnapshot,
   loadTemporal,
@@ -35,8 +39,10 @@ const INITIAL_SNAPSHOT: CountdownSnapshot = {
 };
 
 export default function HomePage() {
+  const [hasEntered, setHasEntered] = useState<boolean>(false);
   const [snapshot, setSnapshot] = useState<CountdownSnapshot>(INITIAL_SNAPSHOT);
   const [temporalReady, setTemporalReady] = useState<boolean>(false);
+  const musicPlayerRef = useRef<MusicPlayerHandle>(null);
 
   // Load native Temporal API or temporal-polyfill dynamically once on mount
   useEffect(() => {
@@ -95,6 +101,12 @@ export default function HomePage() {
     };
   }, [temporalReady]);
 
+  const handleEnterIncursion = () => {
+    // Trigger audio synchronously within the user click gesture for 100% browser/mobile support
+    musicPlayerRef.current?.playFromUserGesture();
+    setHasEntered(true);
+  };
+
   const isFinale = snapshot.isComplete;
 
   return (
@@ -102,6 +114,11 @@ export default function HomePage() {
       data-motion-paused={IS_MOTION_PAUSED ? "true" : "false"}
       className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-[#020305] text-white"
     >
+      {/* Fullscreen Cinematic Intro Gate — unlocks audio 100% on click/tap */}
+      <AnimatePresence>
+        {!hasEntered && <IncursionIntroGate onEnter={handleEnterIncursion} />}
+      </AnimatePresence>
+
       {/* Ambient Atmospheric Particle Field (tsParticles v4) */}
       <ParticleField
         mode={isFinale ? "finale" : "incursion"}
@@ -137,7 +154,11 @@ export default function HomePage() {
       </AnimatePresence>
 
       {/* Audio Soundtrack Player (The End Of The World) */}
-      <MusicPlayer isFinale={isFinale} />
+      <MusicPlayer
+        ref={musicPlayerRef}
+        isFinale={isFinale}
+        visible={hasEntered}
+      />
     </main>
   );
 }
