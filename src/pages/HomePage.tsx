@@ -1,16 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Building2,
-  Clock,
-  Globe2,
-  Layers,
-  Pause,
-  Play,
-  Sparkles,
-  Zap,
-} from "lucide-react";
-import {
   IncursionBackdrop,
   type IncursionSceneMode,
 } from "../components/IncursionBackdrop";
@@ -25,6 +15,10 @@ import {
 } from "../utils/temporalCountdown";
 
 type PreviewMode = "live" | "demo10" | "finale";
+
+const SCENE_MODE: IncursionSceneMode = "hybrid";
+const PREVIEW_MODE: PreviewMode = "live";
+const IS_MOTION_PAUSED = false;
 
 const INITIAL_SNAPSHOT: CountdownSnapshot = {
   days: 0,
@@ -41,10 +35,6 @@ const INITIAL_SNAPSHOT: CountdownSnapshot = {
 };
 
 export default function HomePage() {
-  const [sceneMode, setSceneMode] = useState<IncursionSceneMode>("hybrid");
-  const [previewMode, setPreviewMode] = useState<PreviewMode>("live");
-  const [demoRunId, setDemoRunId] = useState<number>(0);
-  const [isMotionPaused, setIsMotionPaused] = useState<boolean>(false);
   const [snapshot, setSnapshot] = useState<CountdownSnapshot>(INITIAL_SNAPSHOT);
   const [temporalReady, setTemporalReady] = useState<boolean>(false);
 
@@ -69,12 +59,12 @@ export default function HomePage() {
     loadTemporal().then((TemporalApi) => {
       if (!mounted) return;
 
-      if (previewMode === "finale") {
+      if (PREVIEW_MODE === "finale") {
         setSnapshot(computeCountdownSnapshot(TemporalApi, 0));
         return;
       }
 
-      if (previewMode === "demo10") {
+      if (PREVIEW_MODE === "demo10") {
         let remaining = 10;
         setSnapshot(computeCountdownSnapshot(TemporalApi, remaining));
         intervalId = window.setInterval(() => {
@@ -103,36 +93,29 @@ export default function HomePage() {
       mounted = false;
       if (intervalId !== undefined) window.clearInterval(intervalId);
     };
-  }, [temporalReady, previewMode, demoRunId]);
-
-  const handleSelectPreview = (mode: PreviewMode) => {
-    if (mode === "demo10") {
-      setDemoRunId((id) => id + 1);
-    }
-    setPreviewMode(mode);
-  };
+  }, [temporalReady]);
 
   const isFinale = snapshot.isComplete;
 
   return (
     <main
-      data-motion-paused={isMotionPaused ? "true" : "false"}
+      data-motion-paused={IS_MOTION_PAUSED ? "true" : "false"}
       className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-[#020305] text-white"
     >
-      {/* Top-right / Top tactical HUD controls (Scene switcher, Preview simulation, Pause Motion) */}
-
-
       {/* Ambient Atmospheric Particle Field (tsParticles v4) */}
       <ParticleField
         mode={isFinale ? "finale" : "incursion"}
         isFinalCountdown={snapshot.isFinalCountdown}
-        isPaused={isMotionPaused}
+        isPaused={IS_MOTION_PAUSED}
       />
 
       {/* Primary Stage Transition: Countdown Incursion -> 2027 White Earth Finale */}
       <AnimatePresence mode="wait">
         {isFinale ? (
-          <WhiteEarthFinale key="white-earth-finale" isPaused={isMotionPaused} />
+          <WhiteEarthFinale
+            key="white-earth-finale"
+            isPaused={IS_MOTION_PAUSED}
+          />
         ) : (
           <motion.div
             key="incursion-countdown-stage"
@@ -143,17 +126,17 @@ export default function HomePage() {
             className="relative flex min-h-screen w-full items-center justify-center"
           >
             <IncursionBackdrop
-              sceneMode={sceneMode}
+              sceneMode={SCENE_MODE}
               proximity={snapshot.proximity}
               isFinalCountdown={snapshot.isFinalCountdown}
-              isPaused={isMotionPaused}
+              isPaused={IS_MOTION_PAUSED}
             />
             <CountdownDisplay snapshot={snapshot} />
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Audio Soundtrack Player (Deadmau5 - Strobe) */}
+      {/* Audio Soundtrack Player (The End Of The World) */}
       <MusicPlayer isFinale={isFinale} />
     </main>
   );
