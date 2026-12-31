@@ -1,150 +1,160 @@
-import React, { useState, useEffect } from "react";
-import FireWorks from "../components/Fireworks";
-import Typewriter from "typewriter-effect";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Building2,
+  Clock,
+  Globe2,
+  Layers,
+  Pause,
+  Play,
+  Sparkles,
+  Zap,
+} from "lucide-react";
+import {
+  IncursionBackdrop,
+  type IncursionSceneMode,
+} from "../components/IncursionBackdrop";
+import { ParticleField } from "../components/ParticleField";
+import { CountdownDisplay } from "../components/CountdownDisplay";
+import { WhiteEarthFinale } from "../components/WhiteEarthFinale";
 import { MusicPlayer } from "../components/MusicPlayer";
+import {
+  computeCountdownSnapshot,
+  loadTemporal,
+  type CountdownSnapshot,
+} from "../utils/temporalCountdown";
 
-const CountdownTimer: React.FC<{
-  targetDate: Date;
-  onCountdownFinish: () => void;
-}> = ({ targetDate, onCountdownFinish }) => {
-  const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
-  var today = new Date();
-  var newYear = today.getFullYear();
-  function calculateTimeLeft() {
-    const difference = targetDate.getTime() - new Date().getTime();
-    const isTargetDatePassed = difference <= 0;
+type PreviewMode = "live" | "demo10" | "finale";
 
-    if (isTargetDatePassed) {
-      onCountdownFinish(); // Trigger the countdown finish action
-      return { days: 0, hours: 0, minutes: 0, seconds: 0 };
-    }
+const INITIAL_SNAPSHOT: CountdownSnapshot = {
+  days: 0,
+  hours: 0,
+  minutes: 0,
+  seconds: 0,
+  totalSeconds: 1,
+  isComplete: false,
+  isFinalCountdown: false,
+  proximity: 0.3,
+  isoDuration: "PT1S",
+  accessibleDuration: "Loading countdown",
+  timeZone: "UTC",
+};
 
-    const days = Math.floor(difference / (1000 * 60 * 60 * 24));
-    const hours = Math.floor(
-      (difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
-    );
-    const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((difference % (1000 * 60)) / 1000);
+export default function HomePage() {
+  const [sceneMode, setSceneMode] = useState<IncursionSceneMode>("hybrid");
+  const [previewMode, setPreviewMode] = useState<PreviewMode>("live");
+  const [demoRunId, setDemoRunId] = useState<number>(0);
+  const [isMotionPaused, setIsMotionPaused] = useState<boolean>(false);
+  const [snapshot, setSnapshot] = useState<CountdownSnapshot>(INITIAL_SNAPSHOT);
+  const [temporalReady, setTemporalReady] = useState<boolean>(false);
 
-    return { days, hours, minutes, seconds };
-  }
-
+  // Load native Temporal API or temporal-polyfill dynamically once on mount
   useEffect(() => {
-    const interval = setInterval(() => {
-      const timeLeftResult = calculateTimeLeft();
-      setTimeLeft(timeLeftResult);
+    let active = true;
+    loadTemporal().then(() => {
+      if (active) setTemporalReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-      if (
-        timeLeftResult.days === 0 &&
-        timeLeftResult.hours === 0 &&
-        timeLeftResult.minutes === 0 &&
-        timeLeftResult.seconds === 0
-      ) {
-        clearInterval(interval);
+  // Tick countdown using Temporal API
+  useEffect(() => {
+    if (!temporalReady) return;
+
+    let mounted = true;
+    let intervalId: number | undefined;
+
+    loadTemporal().then((TemporalApi) => {
+      if (!mounted) return;
+
+      if (previewMode === "finale") {
+        setSnapshot(computeCountdownSnapshot(TemporalApi, 0));
+        return;
       }
-    }, 1000);
+
+      if (previewMode === "demo10") {
+        let remaining = 10;
+        setSnapshot(computeCountdownSnapshot(TemporalApi, remaining));
+        intervalId = window.setInterval(() => {
+          remaining = Math.max(0, remaining - 1);
+          setSnapshot(computeCountdownSnapshot(TemporalApi, remaining));
+          if (remaining <= 0 && intervalId !== undefined) {
+            window.clearInterval(intervalId);
+          }
+        }, 1000);
+        return;
+      }
+
+      const tickLive = () => {
+        const next = computeCountdownSnapshot(TemporalApi, null);
+        setSnapshot(next);
+        if (next.isComplete && intervalId !== undefined) {
+          window.clearInterval(intervalId);
+        }
+      };
+
+      tickLive();
+      intervalId = window.setInterval(tickLive, 1000);
+    });
 
     return () => {
-      clearInterval(interval);
+      mounted = false;
+      if (intervalId !== undefined) window.clearInterval(intervalId);
     };
-  }, [targetDate, onCountdownFinish]);
+  }, [temporalReady, previewMode, demoRunId]);
 
-  // Helper function to format time with leading zeros
-  const formatTime = (value: number): string => {
-    return value < 10 ? `0${value}` : `${value}`;
+  const handleSelectPreview = (mode: PreviewMode) => {
+    if (mode === "demo10") {
+      setDemoRunId((id) => id + 1);
+    }
+    setPreviewMode(mode);
   };
 
-  return (
-    <div>
-      {timeLeft.days === 0 &&
-        timeLeft.hours === 0 &&
-        timeLeft.minutes === 0 &&
-        timeLeft.seconds === 0}
-      {timeLeft.days === 0 &&
-      timeLeft.hours === 0 &&
-      timeLeft.minutes === 0 &&
-      timeLeft.seconds === 0 ? (
-        <>
-          <FireWorks />{" "}
-          <div className="flex justify-center items-center min-h-screen flex-col gap-4">
-            <div className="text-white font-bold font-signature text-4xl z-50 ">
-              <Typewriter
-                options={{
-                  autoStart: true,
-                  loop: true,
-                }}
-                onInit={(typewriter) => {
-                  typewriter
-                    .typeString(`Happy New Year!`)
-                    .pauseFor(2000)
-                    .deleteAll()
-                    .typeString(`Thank You ${newYear}!`)
-                    .pauseFor(2000)
-                    .deleteAll()
-                    .start();
-                }}
-              />
-            </div>
-          </div>
-        </>
-      ) : (
-        <div className="w-full flex justify-center items-center">
-          <div className="flex flex-row text-5xl sm:text-6xl lg:text-6xl justify-between shadow-md duration-500 bg-white bg-opacity-20 rounded-lg shadow-sky-500 text-center">
-            <div className="w-full sm:w-40 lg:w-40 py-2 sm:p-4 lg:p-4">
-              {formatTime(timeLeft.days)}
-            </div>
-            <div className="w-full sm:w-10 lg:w-20 p-2 sm:p-4 lg:p-4">:</div>
-            <div className="w-full sm:w-40 lg:w-40 p-2 sm:p-4 lg:p-4">
-              {formatTime(timeLeft.hours)}
-            </div>
-            <div className="w-full sm:w-10 lg:w-20 p-2 sm:p-4 lg:p-4">:</div>
-            <div className="w-full sm:w-40 lg:w-40 p-2 sm:p-4 lg:p-4">
-              {formatTime(timeLeft.minutes)}
-            </div>
-            <div className="w-full sm:w-10 lg:w-20 p-2 sm:p-4 lg:p-4">:</div>
-            <div className="w-20 sm:w-40 lg:w-40 py-2 sm:p-4 lg:p-4 text-textRed">
-              {formatTime(timeLeft.seconds)}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
-const App: React.FC = () => {
-  var today = new Date();
-  var newYear = today.getFullYear();
-  const targetDate = new Date(newYear, 11, 31, 23, 59, 59);
+  const isFinale = snapshot.isComplete;
 
   return (
-    <>
-      <div className="flex justify-center items-center h-screen w-full bg-black flex-col">
-        <div className="z-50 text-white ">
-          <div className="text-center font-bold font-signature text-4xl sm:text-6xl lg:text-6xl mb-8">
-            <Typewriter
-              options={{
-                autoStart: true,
-                loop: true,
-              }}
-              onInit={(typewriter) => {
-                typewriter
-                  .typeString(`New Year Countdown`)
-                  .pauseFor(2000)
-                  .deleteAll()
-                  .start();
-              }}
+    <main
+      data-motion-paused={isMotionPaused ? "true" : "false"}
+      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-[#020305] text-white"
+    >
+      {/* Top-right / Top tactical HUD controls (Scene switcher, Preview simulation, Pause Motion) */}
+
+
+      {/* Ambient Atmospheric Particle Field (tsParticles v4) */}
+      <ParticleField
+        mode={isFinale ? "finale" : "incursion"}
+        isFinalCountdown={snapshot.isFinalCountdown}
+        isPaused={isMotionPaused}
+      />
+
+      {/* Primary Stage Transition: Countdown Incursion -> 2027 White Earth Finale */}
+      <AnimatePresence mode="wait">
+        {isFinale ? (
+          <WhiteEarthFinale key="white-earth-finale" isPaused={isMotionPaused} />
+        ) : (
+          <motion.div
+            key="incursion-countdown-stage"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 1.06, filter: "brightness(1.8)" }}
+            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+            className="relative flex min-h-screen w-full items-center justify-center"
+          >
+            <IncursionBackdrop
+              sceneMode={sceneMode}
+              proximity={snapshot.proximity}
+              isFinalCountdown={snapshot.isFinalCountdown}
+              isPaused={isMotionPaused}
             />
-          </div>
-          <CountdownTimer
-            targetDate={targetDate}
-            onCountdownFinish={() => {}}
-          />
-          <MusicPlayer />
-        </div>
-      </div>
-    </>
-  );
-};
+            <CountdownDisplay snapshot={snapshot} />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-export default App;
+      {/* Audio Soundtrack Player (Deadmau5 - Strobe) */}
+      <MusicPlayer isFinale={isFinale} />
+    </main>
+  );
+}

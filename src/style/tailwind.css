@@ -1,7 +1,186 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-html {
+@theme {
+  --font-display: "Cinzel", Georgia, serif;
+  --font-serif-sub: "Cormorant Garamond", Georgia, serif;
+  --font-tech: "Orbitron", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Space Grotesk", system-ui, -apple-system, sans-serif;
+
+  --color-void: #020305;
+  --color-doom-emerald: #10b981;
+  --color-incursion-crimson: #dc2626;
+  --color-celestial-gold: #f5d061;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #020305;
+    color: #ffffff;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  html {
     scroll-behavior: smooth;
+  }
+}
+
+/* Metallic gold cinematic typography for the 2027 Doomsday finale */
+.text-gold-metallic {
+  background-image: linear-gradient(
+    180deg,
+    #fff7d6 0%,
+    #f7d774 28%,
+    #d4a234 55%,
+    #9f6f18 82%,
+    #f5d77f 100%
+  );
+  background-size: 100% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 16px rgba(212, 162, 52, 0.45))
+    drop-shadow(0 4px 28px rgba(0, 0, 0, 0.92));
+}
+
+.text-gold-sub {
+  background-image: linear-gradient(
+    180deg,
+    #fef3c7 0%,
+    #e5be53 48%,
+    #b8861e 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 12px rgba(212, 162, 52, 0.4))
+    drop-shadow(0 2px 18px rgba(0, 0, 0, 0.95));
+}
+
+/* Subtle gold shimmer sweep on compositor-friendly transform/opacity */
+@keyframes slow-orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes slow-orbit-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes gentle-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale(1.015);
+  }
+}
+
+@keyframes rift-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scaleY(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scaleY(1.18);
+  }
+}
+
+@keyframes aurora-drift {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translate3d(-2%, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: translate3d(2%, -1%, 0) scale(1.05);
+  }
+}
+
+@keyframes eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-orbit-cw {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: slow-orbit-cw 90s linear infinite;
+  }
+}
+
+.animate-orbit-ccw {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: slow-orbit-ccw 110s linear infinite;
+  }
+}
+
+.animate-gentle-float {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: gentle-float 9s ease-in-out infinite;
+  }
+}
+
+.animate-rift-breathe {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rift-breathe 4.5s ease-in-out infinite;
+  }
+}
+
+.animate-aurora-drift {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: aurora-drift 12s ease-in-out infinite;
+  }
+}
+
+.animate-eq-1 {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: eq-bar 0.9s ease-in-out infinite;
+  }
+}
+
+.animate-eq-2 {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: eq-bar 1.15s ease-in-out 0.2s infinite;
+  }
+}
+
+.animate-eq-3 {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: eq-bar 0.8s ease-in-out 0.4s infinite;
+  }
+}
+
+/* Global user-triggered motion pause control (WCAG 2.2.2) */
+[data-motion-paused="true"] .animate-orbit-cw,
+[data-motion-paused="true"] .animate-orbit-ccw,
+[data-motion-paused="true"] .animate-gentle-float,
+[data-motion-paused="true"] .animate-rift-breathe,
+[data-motion-paused="true"] .animate-aurora-drift,
+[data-motion-paused="true"] .animate-eq-1,
+[data-motion-paused="true"] .animate-eq-2,
+[data-motion-paused="true"] .animate-eq-3 {
+  animation-play-state: paused !important;
 }

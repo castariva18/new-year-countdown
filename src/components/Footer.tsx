@@ -1,14 +1,10 @@
-import React from "react";
-
 export default function Footer() {
   return (
-    <div className="w-full absolute bottom-14 z-50">
-      <div className="w-full flex flex-row justify-center items-center h-14 bg-primary px-6 text-zinc-400 fixed z-[2]">
-        <div className="text-sm md:text-md">
-          © 2023 <span className="text-white  font-medium">Miro</span> • All
-          rights reserved.
-        </div>
+    <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex h-11 items-center justify-center px-4">
+      <div className="pointer-events-auto rounded-full border border-white/10 bg-black/50 px-4 py-1 text-[11px] tracking-wider text-zinc-400 backdrop-blur-md">
+        © 2026–2027 <span className="font-medium text-zinc-200">Miro</span> •
+        Incursion Edition
       </div>
-    </div>
+    </footer>
   );
 }
